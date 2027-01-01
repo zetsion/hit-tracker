@@ -145,3 +145,10 @@ dialog::backdrop{background:rgba(3,20,26,.55)}
   .logo{font-size:16px}
 }
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
+
+/* install banner */
+.install-bar{background:#FFF3D6;color:#5A3D00;border-bottom:1px solid #EBD39A}
+.install-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;padding:10px 16px;font-size:14px}
+.install-bar .ib-act{display:flex;gap:8px}
+.ilogin{margin-top:14px}
+.ilogin:empty{display:none}

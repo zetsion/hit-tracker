@@ -11,6 +11,50 @@
 
   document.title = CFG.APP_NAME || 'Task Tracker';
 
+  /* ---------- install as an app (PWA) ---------- */
+  var deferredPrompt = null;
+  var DISMISS = 'ttk_install_dismissed_v1';
+  function isStandalone() {
+    try { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; } catch (e) { return false; }
+  }
+  function isIos() {
+    return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+  function canInstall() { return !isStandalone() && (!!deferredPrompt || isIos()); }
+  function dismissed() { try { return localStorage.getItem(DISMISS) === '1'; } catch (e) { return false; } }
+  function setDismissed() { try { localStorage.setItem(DISMISS, '1'); } catch (e) {} }
+  function refreshInstallUi() {
+    var show = canInstall();
+    var lg = document.getElementById('ilogin');
+    if (lg) lg.innerHTML = show ? '<button class="btn btn-sm" type="button" data-install>Install app</button>' : '';
+    var bar = document.getElementById('ibar');
+    if (bar) {
+      if (show && !dismissed()) {
+        bar.className = 'install-bar';
+        bar.innerHTML = '<span>Install <b>' + esc(CFG.APP_NAME || 'this app') + '</b> on this device for quick access.</span><span class="ib-act"><button class="btn btn-sm btn-primary" type="button" data-install>Install</button><button class="btn btn-sm" type="button" data-dismiss>Not now</button></span>';
+      } else { bar.className = 'install-bar hidden'; bar.innerHTML = ''; }
+    }
+  }
+  function doInstall() {
+    if (deferredPrompt) {
+      var p = deferredPrompt; deferredPrompt = null;
+      p.prompt();
+      if (p.userChoice && p.userChoice.then) p.userChoice.then(function () { refreshInstallUi(); }, function () { refreshInstallUi(); });
+      refreshInstallUi();
+    } else if (isIos()) {
+      openDlg('<h2 id="dlg-title">Install on iPhone or iPad</h2><ol style="padding-left:20px;line-height:1.7"><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (square with an arrow).</li><li>Scroll and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol><div class="dlg-act"><button class="btn btn-primary" type="button" data-close>Got it</button></div>');
+    }
+  }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredPrompt = e; refreshInstallUi(); });
+  window.addEventListener('appinstalled', function () { deferredPrompt = null; refreshInstallUi(); toast('App installed'); });
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('[data-install]')) { e.preventDefault(); doInstall(); }
+    else if (e.target.closest && e.target.closest('[data-dismiss]')) { setDismissed(); refreshInstallUi(); }
+  });
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+
   /* ---------- helpers ---------- */
   function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function opt(v, label, sel) { return '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(label) + '</option>'; }
@@ -72,8 +116,9 @@
   function renderLogin(msg) {
     $app.innerHTML = '<div class="login"><div class="login-card"><span class="mark"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#FF7A52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l5 5 9-11"/></svg></span>' +
       '<h1>' + esc(CFG.APP_NAME || 'Task Tracker') + '</h1><p>Sign in with your Google account to see your tasks.</p>' +
-      (configured() ? '<div id="gbtn"></div>' : '<div class="setup"><b>Not set up yet.</b> Open <code>config.js</code> and paste your Apps Script URL and Google client ID. See SETUP.md.</div>') +
+      (configured() ? '<div id="gbtn"></div><div class="ilogin" id="ilogin"></div>' : '<div class="setup"><b>Not set up yet.</b> Open <code>config.js</code> and paste your Apps Script URL and Google client ID. See SETUP.md.</div>') +
       (msg ? '<div class="err" role="alert">' + esc(msg) + '</div>' : '') + '</div></div>';
+    refreshInstallUi();
     if (configured()) withGoogle(function () {
       google.accounts.id.initialize({ client_id: CFG.GOOGLE_CLIENT_ID, callback: onCredential, auto_select: false });
       google.accounts.id.renderButton(document.getElementById('gbtn'), { theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with' });
@@ -110,7 +155,8 @@
       '<div class="who"><div class="who-t"><b>' + esc(u.name) + '</b><small>' + esc(u.role) + (u.department ? ' · ' + esc(u.department) : '') + '</small></div>' +
       '<button class="btn btn-ghost btn-sm" id="refresh" type="button" aria-label="Refresh data">Refresh</button><button class="btn btn-ghost btn-sm" id="signout" type="button">Sign out</button></div></div>' +
       '<nav class="nav" aria-label="Main"><div class="nav-in">' + items.map(function (i) { return '<a href="#/' + i[0] + '"' + (i[0] === S.route ? ' aria-current="page"' : '') + '>' + esc(i[1]) + '</a>'; }).join('') + '</div></nav></header>' +
-      '<main id="view"></main>';
+      '<div id="ibar" class="install-bar hidden"></div><main id="view"></main>';
+    refreshInstallUi();
     document.getElementById('signout').onclick = function () { logout(); };
     document.getElementById('refresh').onclick = function () { load(true).then(function () { toast('Updated'); }); };
     var v = document.getElementById('view');

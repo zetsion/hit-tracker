@@ -1,0 +1,13 @@
+HIT Task Tracker - install-as-app update
+
+Upload ALL the files in this folder to your GitHub repository (hit-tracker), replacing the old ones:
+  index.html, app.js, styles.css, config.js, vercel.json   (replace)
+  manifest.webmanifest, sw.js                               (new)
+  icons folder with 5 pictures                              (new)
+config.js already holds your Apps Script URL and Client ID.
+Code.gs (Apps Script) does NOT change. Do not redeploy it.
+
+Then wait for Vercel to show "Ready" and open the site.
+Android (Chrome): an "Install" bar appears, or menu (3 dots) > Install app.
+iPhone/iPad (Safari): Share > Add to Home Screen.
+Computer (Chrome/Edge): install icon at the right end of the address bar.
