@@ -152,3 +152,4 @@ dialog::backdrop{background:rgba(3,20,26,.55)}
 .install-bar .ib-act{display:flex;gap:8px}
 .ilogin{margin-top:14px}
 .ilogin:empty{display:none}
+.logo i{background:#fff;width:34px;height:34px}

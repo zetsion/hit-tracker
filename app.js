@@ -115,7 +115,7 @@
   /* ---------- login ---------- */
   function configured() { return CFG.APPS_SCRIPT_URL && CFG.GOOGLE_CLIENT_ID && !/PASTE_/.test(CFG.APPS_SCRIPT_URL + CFG.GOOGLE_CLIENT_ID); }
   function renderLogin(msg) {
-    $app.innerHTML = '<div class="login"><div class="login-card"><span class="mark"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#F4B200" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l5 5 9-11"/></svg></span>' +
+    $app.innerHTML = '<div class="login"><div class="login-card"><img src="logo.png" alt="SPHMMC logo" width="96" height="96">' +
       '<h1>' + esc(CFG.APP_NAME || 'Task Tracker') + '</h1><p>Sign in to see your tasks.</p>' +
       (configured() ? '<form id="lf"><div class="field" style="text-align:left"><label for="lu">Username or email</label><input id="lu" autocomplete="username" required></div><div class="field" style="text-align:left"><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required></div><button class="btn btn-primary" type="submit">Sign in</button></form><p style="margin:14px 0 8px">or</p><div id="gbtn"></div><div class="ilogin" id="ilogin"></div>' : '<div class="setup"><b>Not set up yet.</b> Open <code>config.js</code> and paste your Apps Script URL and Google client ID. See SETUP.md.</div>') +
       (msg ? '<div class="err" role="alert">' + esc(msg) + '</div>' : '') + '</div></div>';
@@ -159,7 +159,7 @@
     if (ids.indexOf(S.route) === -1) S.route = 'dashboard';
     var u = S.data.user;
     $app.innerHTML =
-      '<header class="top"><div class="top-in"><div class="logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#06222E" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l5 5 9-11"/></svg></i><span>' + esc(CFG.APP_NAME || 'Task Tracker') + '</span></div>' +
+      '<header class="top"><div class="top-in"><div class="logo"><i><img src="logo.png" alt="" width="26" height="26"></i><span>' + esc(CFG.APP_NAME || 'Task Tracker') + '</span></div>' +
       '<div class="who"><div class="who-t"><b>' + esc(u.name) + '</b><small>' + esc(u.roleName || u.role) + (u.department ? ' · ' + esc(u.department) : '') + '</small></div>' +
       '<button class="btn btn-ghost btn-sm" id="pw" type="button">Password</button><button class="btn btn-ghost btn-sm" id="refresh" type="button" aria-label="Refresh data">Refresh</button><button class="btn btn-ghost btn-sm" id="signout" type="button">Sign out</button></div></div>' +
       '<nav class="nav" aria-label="Main"><div class="nav-in">' + items.map(function (i) { return '<a href="#/' + i[0] + '"' + (i[0] === S.route ? ' aria-current="page"' : '') + '>' + esc(i[1]) + '</a>'; }).join('') + '</div></nav></header>' +
