@@ -139,7 +139,6 @@ dialog::backdrop{background:rgba(3,20,26,.55)}
   .who-t b{max-width:240px}
 }
 @media (max-width:560px){
-  #refresh{display:none}
   .who{gap:6px}
   .who-t b{max-width:110px}
   .logo{font-size:16px}
@@ -153,3 +152,15 @@ dialog::backdrop{background:rgba(3,20,26,.55)}
 .ilogin{margin-top:14px}
 .ilogin:empty{display:none}
 .logo i{background:#fff;width:34px;height:34px}
+.logo{flex:1}
+.bell{position:relative;flex:none;padding:0 10px}
+.bell b{position:absolute;top:0;right:0;background:var(--gold);color:var(--ink);border-radius:999px;min-width:20px;font-size:12px;line-height:20px}
+.menu{position:relative;flex:none}
+.menu summary{list-style:none;cursor:pointer;width:40px;height:40px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+.menu summary::-webkit-details-marker{display:none}
+.menu>div{position:absolute;right:0;top:48px;width:220px;max-width:80vw;background:#fff;border-radius:14px;padding:12px;display:grid;gap:8px;box-shadow:0 12px 32px rgba(3,20,26,.25);overflow-wrap:anywhere}
+.menu p{margin:0}
+.note{width:100%;margin-bottom:8px}
+.grp{font-size:18px;margin-top:6px}
+.top{padding-top:env(safe-area-inset-top,0)}
+@media (max-width:560px){.top-in{padding:8px 10px;gap:6px}.logo{font-size:16px;gap:8px}.nav a{padding:12px 10px;font-size:14px}}

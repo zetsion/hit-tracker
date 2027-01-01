@@ -1,7 +1,7 @@
 /* HIT Task Tracker service worker.
    Only caches the app's own screens (HTML, CSS, JS, icons) so the app opens like an installed app.
    It NEVER caches or touches task data: requests to Google / Apps Script are not handled here. */
-var CACHE = 'hit-shell-v4';
+var CACHE = 'hit-shell-v5';
 var SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'logo.png', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {

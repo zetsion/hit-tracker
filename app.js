@@ -143,7 +143,7 @@
 
   /* ---------- shell ---------- */
   function navItems() {
-    var r = S.data.user.role, items = [['dashboard', 'Dashboard'], ['my', 'My tasks']];
+    var r = S.data.user.role, items = [['dashboard', 'Dashboard'], ['my', 'My tasks'], ['approvals', 'Approvals']];
     if (r === 'Superadmin') items.push(['team', 'All tasks'], ['users', 'Users'], ['settings', 'Settings'], ['activity', 'Activity']);
     else if (r === 'Department Lead') items.push(['team', 'Department tasks']);
     return items;
@@ -160,11 +160,12 @@
     var u = S.data.user;
     $app.innerHTML =
       '<header class="top"><div class="top-in"><div class="logo"><i><img src="logo.png" alt="" width="26" height="26"></i><span>' + esc(CFG.APP_NAME || 'Task Tracker') + '</span></div>' +
-      '<div class="who"><div class="who-t"><b>' + esc(u.name) + '</b><small>' + esc(u.roleName || u.role) + (u.department ? ' · ' + esc(u.department) : '') + '</small></div>' +
-      '<button class="btn btn-ghost btn-sm" id="pw" type="button">Password</button><button class="btn btn-ghost btn-sm" id="refresh" type="button" aria-label="Refresh data">Refresh</button><button class="btn btn-ghost btn-sm" id="signout" type="button">Sign out</button></div></div>' +
+      '<button class="btn btn-ghost btn-sm bell" id="bell" type="button" aria-label="Notifications: ' + notes().count + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>' + (notes().count ? '<b>' + notes().count + '</b>' : '') + '</button>' +
+      '<details class="menu"><summary aria-label="Account menu">' + esc((u.name || '?').charAt(0).toUpperCase()) + '</summary><div><p><b>' + esc(u.name) + '</b><br><small>' + esc(u.roleName || u.role) + (u.department ? ', ' + esc(u.department) : '') + '</small></p><button class="btn btn-sm" id="pw" type="button">Password</button><button class="btn btn-sm" id="refresh" type="button">Refresh</button><button class="btn btn-sm" id="signout" type="button">Sign out</button></div></details></div>' +
       '<nav class="nav" aria-label="Main"><div class="nav-in">' + items.map(function (i) { return '<a href="#/' + i[0] + '"' + (i[0] === S.route ? ' aria-current="page"' : '') + '>' + esc(i[1]) + '</a>'; }).join('') + '</div></nav></header>' +
       '<div id="ibar" class="install-bar hidden"></div><main id="view"></main>';
     refreshInstallUi();
+    document.getElementById('bell').onclick = showNotes;
     document.getElementById('signout').onclick = function () { logout(); };
     document.getElementById('pw').onclick = function () {
       var f = function (id, text, type) { return '<div class="field"><label for="' + id + '">' + text + '</label><input id="' + id + '" type="' + type + '"></div>'; };
@@ -176,9 +177,31 @@
     if (S.route === 'dashboard') viewDashboard(v);
     else if (S.route === 'my') viewTasks(v, 'my');
     else if (S.route === 'team') viewTasks(v, 'team');
+    else if (S.route === 'approvals') viewTasks(v, 'approvals');
     else if (S.route === 'users') viewUsers(v);
     else if (S.route === 'settings') viewSettings(v);
     else if (S.route === 'activity') viewActivity(v);
+  }
+
+  /* ---------- notifications ---------- */
+  function toApprove(t) { return t.approval === 'Pending' && canManage(t); }
+  function notes() {
+    var u = S.data.user, all = S.data.tasks;
+    var mine = all.filter(function (t) { return isMe(t) && t.approval === 'Approved' && t.status === 'Being Done'; });
+    var late = mine.filter(function (t) { return t.dueDate && t.dueDate < todayIso(); });
+    var rows = [
+      [all.filter(toApprove).length, 'waiting for your approval', 'approvals'],
+      [late.length, 'overdue', 'my'],
+      [mine.length - late.length, 'assigned to you, in progress', 'my'],
+      [all.filter(function (t) { return t.createdBy === u.email && t.approval === 'Pending' && !canManage(t); }).length, 'of your requests not yet approved', 'approvals'],
+      [all.filter(function (t) { return t.createdBy === u.email && t.approval === 'Rejected'; }).length, 'of your requests rejected', 'approvals']
+    ].filter(function (r) { return r[0]; });
+    return { rows: rows, count: rows.reduce(function (n, r) { return n + r[0]; }, 0) };
+  }
+  function showNotes() {
+    var rows = notes().rows;
+    openDlg('<h2 id="dlg-title">Notifications</h2>' + (rows.length ? rows.map(function (r) { return '<button class="btn note" type="button" data-go="' + r[2] + '">' + r[0] + ' ' + r[1] + '</button>'; }).join('') : '<p class="empty">Nothing needs your attention.</p>') + '<div class="dlg-act"><button class="btn" type="button" data-close>Close</button></div>');
+    Array.prototype.forEach.call($dlg.querySelectorAll('[data-go]'), function (b) { b.onclick = function () { $dlg.close(); location.hash = '#/' + b.getAttribute('data-go'); }; });
   }
 
   /* ---------- dashboard ---------- */
@@ -212,7 +235,9 @@
   function viewTasks(v, mode) {
     var u = S.data.user, all = S.data.tasks.slice();
     var list = mode === 'my' ? all.filter(function (t) { return isMe(t) || t.createdBy === u.email; }) : all;
-    var f = S.f;
+    var f = S.f, appr = mode === 'approvals';
+    if (appr) { f = {}; list = all.filter(function (t) { return t.approval !== 'Approved' && (toApprove(t) || t.createdBy === u.email); }); }
+    else list = list.filter(function (t) { return t.approval === 'Approved'; });
     if (f.q) { var q = f.q.toLowerCase(); list = list.filter(function (t) { return (t.title + ' ' + t.id + ' ' + personName(t.assignedTo)).toLowerCase().indexOf(q) !== -1; }); }
     if (f.status) list = list.filter(function (t) { return t.status === f.status; });
     if (mode === 'team') {
@@ -220,16 +245,16 @@
       if (f.person) list = list.filter(function (t) { return t.assignedTo === f.person; });
     }
     list.sort(sortTasks);
-    var canAdd = true;
+    var canAdd = !appr;
     var people = {}; all.forEach(function (t) { if (t.assignedTo) people[t.assignedTo] = 1; });
-    var title = mode === 'my' ? 'My tasks' : (u.role === 'Superadmin' ? 'All tasks' : 'Department tasks');
+    var title = appr ? 'Approvals' : mode === 'my' ? 'My tasks' : (u.role === 'Superadmin' ? 'All tasks' : 'Department tasks');
     v.innerHTML = '<div class="page-h"><h1>' + title + '</h1>' + (canAdd ? '<button class="btn btn-primary" id="add" type="button">+ New task</button>' : '') + '</div>' +
-      '<div class="filters"><div class="full"><label class="lbl" for="fq">Search</label><input id="fq" type="search" placeholder="Title, ID or person" value="' + esc(f.q) + '"></div>' +
+      '<div class="filters' + (appr ? ' hidden' : '') + '"><div class="full"><label class="lbl" for="fq">Search</label><input id="fq" type="search" placeholder="Title, ID or person" value="' + esc(f.q) + '"></div>' +
       '<div><label class="lbl" for="fs">Status</label><select id="fs">' + opt('', 'All', !f.status) + S.data.settings.statuses.map(function (s) { return opt(s, label(s), f.status === s); }).join('') + '</select></div>' +
       (mode === 'team' ? '<div><label class="lbl" for="fd">Department</label><select id="fd">' + opt('', 'All', !f.dept) + S.data.settings.departments.map(function (s) { return opt(s, s, f.dept === s); }).join('') + '</select></div>' +
         '<div><label class="lbl" for="fp">Person</label><select id="fp">' + opt('', 'All', !f.person) + Object.keys(people).sort().map(function (e) { return opt(e, personName(e), f.person === e); }).join('') + '</select></div>' : '') + '</div>' +
       '<p class="sub">' + list.length + ' task' + (list.length === 1 ? '' : 's') + '</p>' +
-      '<div class="tasks" id="tasklist">' + (list.length ? list.map(taskCard).join('') : '<div class="card empty">' + (mode === 'my' ? 'Nothing assigned to you yet.' : 'No tasks match.') + '</div>') + '</div>';
+      '<div class="tasks" id="tasklist">' + (appr ? group('Waiting for your approval', list.filter(toApprove)) + group('Your requests', list.filter(function (t) { return !toApprove(t); })) : list.length ? list.map(taskCard).join('') : '<div class="card empty">' + (mode === 'my' ? 'Nothing assigned to you yet.' : 'No tasks match.') + '</div>') + '</div>';
     var fq = document.getElementById('fq');
     fq.oninput = function () { S.f.q = fq.value; var pos = fq.selectionStart; viewTasks(v, mode); var n = document.getElementById('fq'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} };
     document.getElementById('fs').onchange = function (e) { S.f.status = e.target.value; viewTasks(v, mode); };
@@ -248,6 +273,7 @@
       if (act === 'edit') taskForm(t); else if (b.getAttribute('data-act') === 'del') confirmDlg('Delete task ' + t.id + '?', '"' + t.title + '" will be removed for everyone. This cannot be undone.', 'Delete', function () { return write('deleteTask', { id: t.id }).then(function () { toast('Task deleted'); render(); }); });
     };
   }
+  function group(title, items) { return '<h2 class="grp">' + title + ' (' + items.length + ')</h2>' + (items.length ? items.map(taskCard).join('') : '<div class="card empty">None.</div>'); }
   function taskCard(t) {
     var overdue = t.dueDate && t.status === 'Being Done' && t.dueDate < todayIso();
     var sel = canUpdate(t) && t.approval === 'Approved' ? '<label class="hint" for="st-' + esc(t.id) + '" style="position:absolute;left:-9999px">Status of ' + esc(t.title) + '</label><select id="st-' + esc(t.id) + '" data-status="' + esc(t.id) + '">' + S.data.settings.statuses.map(function (s) { return opt(s, label(s), t.status === s); }).join('') + '</select>' : '';
@@ -273,7 +299,7 @@
   }
   function taskForm(t) {
     var u = S.data.user, st = S.data.settings, isNew = !t;
-    t = t || { title: '', department: u.department || '', assignedTo: '', status: 'Being Done', priority: st.priorities[0], startDate: '', dueDate: '', failureReason: '' };
+    t = t || { title: '', department: u.department || '', assignedTo: '', status: 'Being Done', priority: st.priorities[0], startDate: todayIso(), dueDate: '', failureReason: '' };
     var deps = isNew || u.role === 'Superadmin' ? st.departments : st.departments.filter(function (d) { return d === u.department; });
     var people = S.data.directory;
     openDlg('<h2 id="dlg-title">' + (isNew ? 'New task' : 'Edit ' + esc(t.id)) + '</h2><div class="form-grid">' +
@@ -378,6 +404,7 @@
   /* ---------- boot ---------- */
   window.addEventListener('hashchange', function () { S.route = routeFromHash(); if (S.data) render(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S.data && Date.now() - S.loadedAt > 60000 && !$dlg.open) load(true); });
+  setInterval(function () { var a = document.activeElement; if (!document.hidden && S.data && !$dlg.open && !document.querySelector('.menu[open]') && !(a && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) load(true); }, 120000);
   S.route = routeFromHash();
   S.cred = loadCred();
   if (S.cred && configured()) load(); else renderLogin();
